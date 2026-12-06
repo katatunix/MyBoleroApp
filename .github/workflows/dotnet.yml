@@ -31,7 +31,7 @@ jobs:
         run: dotnet workload install wasm-tools
 
       - name: Run dotnet publish
-        run: dotnet publish -p:GHPages=true -o dist
+        run: dotnet publish src/MyBoleroApp.fsproj -p:GHPages=true -o dist
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
