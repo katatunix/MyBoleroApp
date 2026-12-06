@@ -7,7 +7,7 @@ open MudBlazor
 type Goodbye() =
     inherit ElmishComponent<string,string>()
 
-    override this.View model dispatch =
+    override _.View model dispatch =
         comp<MudButton> {
             on.click (fun _ -> dispatch "zzz")
             model

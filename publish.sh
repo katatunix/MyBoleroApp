@@ -1,4 +1,4 @@
 #!/bin/sh -x
 
 ./clean.sh
-dotnet publish -o dist
+dotnet publish src/MyBoleroApp.fsproj -o dist

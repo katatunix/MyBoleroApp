@@ -12,6 +12,7 @@ type Model =
 type Msg =
     | ImageMsg of int * Image.Msg
     | Refresh
+    | ImageClicked of int
 
 let [<Literal>] private ImageNumber = 200
 let private width, height = 1500, 850
@@ -51,16 +52,22 @@ let update jsRuntime httpClient msg model =
         }
         model, Cmd.batch cmds
 
-let render model dispatch =
+    | ImageClicked i ->
+        match model.imageModels[i].IsLoading with
+        | true -> model, Cmd.none
+        | false -> model, Cmd.ofMsg <| ImageMsg (i, Image.Msg.StartLoad (randomUrl()))
+
+let render (model: Model) dispatch =
     div {
         comp<MudGrid> {
             attr.Spacing 3
-            for imageModel in model.imageModels do
+            for i = 0 to model.imageModels.Length - 1 do
                 comp<MudItem> {
                     attr.xs 12
                     attr.md 6
                     comp<MudStack> {
-                        Image.render imageModel
+                        on.click (fun _ -> dispatch (ImageClicked i))
+                        Image.render model.imageModels[i] (fun msg -> ImageMsg (i, msg) |> dispatch)
                     }
                 }
         }

@@ -8,10 +8,10 @@ let revokeUrl (jsRuntime: IJSRuntime) (url: string) =
     jsRuntime.InvokeVoidAsync("revokeUrl", url).AsTask() |> Async.AwaitTask
 
 type URL (jsRuntime: IJSRuntime, value: string) =
-    member this.Value = value
+    member _.Value = value
 
     interface IDisposable with
-        member this.Dispose() = revokeUrl jsRuntime value |> Async.StartImmediate
+        member _.Dispose() = revokeUrl jsRuntime value |> Async.StartImmediate
 
 let createUrl (jsRuntime: IJSRuntime) (stream: Stream) (contentType: string option) =
     async {

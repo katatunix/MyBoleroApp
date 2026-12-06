@@ -9,6 +9,7 @@ open Bolero.Html
 open MudBlazor
 open BudBlazor
 
+[<RequireQualifiedAccess>]
 type Url =
     | NotFound
     | [<EndPoint "/">] Home
@@ -17,6 +18,7 @@ type Url =
     | [<EndPoint "/peic-result">] PeicResult
     | [<EndPoint "/gallery">] Gallery
 
+[<RequireQualifiedAccess>]
 type Page =
     | NotFound
     | Home
@@ -57,7 +59,7 @@ let init _ =
         counter = None
         randomPicture = None
         gallery = None
-        currentPage = Home
+        currentPage = Page.Home
         updateNumber = 0
     }
     model, Cmd.none
@@ -72,17 +74,17 @@ let update jsRuntime httpClient (_: ISnackbar) msg model =
 
     match msg, model.currentPage with
     | UrlChanged Url.NotFound, _ ->
-        { model with currentPage = NotFound }, Cmd.none
+        { model with currentPage = Page.NotFound }, Cmd.none
 
     | UrlChanged Url.Home, _ ->
-        { model with currentPage = Home }, Cmd.none
+        { model with currentPage = Page.Home }, Cmd.none
 
     | UrlChanged Url.Counter, page when not page.IsCounter ->
         let m, cmd =
             match model.counter with
             | None -> Counter.init jsRuntime
             | Some m -> m, Cmd.none
-        { model with currentPage = Counter; counter = Some m },
+        { model with currentPage = Page.Counter; counter = Some m },
         cmd |> Cmd.map CounterMsg
 
     | UrlChanged Url.RandomPicture, page when not page.IsRandomPicture ->
@@ -90,18 +92,18 @@ let update jsRuntime httpClient (_: ISnackbar) msg model =
             match model.randomPicture with
             | None -> RandomPicture.init jsRuntime httpClient
             | Some m -> m, Cmd.none
-        { model with currentPage = RandomPicture; randomPicture = Some m },
+        { model with currentPage = Page.RandomPicture; randomPicture = Some m },
         cmd |> Cmd.map RandomPictureMsg
 
     | UrlChanged Url.PeicResult, _ ->
-        { model with currentPage = PeicResult }, Cmd.none
+        { model with currentPage = Page.PeicResult }, Cmd.none
 
     | UrlChanged Url.Gallery, page when not page.IsGallery ->
         let m, cmd =
             match model.gallery with
             | None -> Gallery.init jsRuntime httpClient
             | Some m -> m, Cmd.none
-        { model with currentPage = Gallery; gallery = Some m },
+        { model with currentPage = Page.Gallery; gallery = Some m },
         cmd |> Cmd.map GalleryMsg
 
     | SetDarkMode value, _ ->
@@ -133,17 +135,17 @@ let update jsRuntime httpClient (_: ISnackbar) msg model =
 let render model dispatch =
     let title, page =
         match model.currentPage with
-        | NotFound ->
+        | Page.NotFound ->
             "Not Found", NotFound.render()
-        | Home ->
+        | Page.Home ->
             "Home", Home.render()
-        | Counter ->
+        | Page.Counter ->
             "Counter", Counter.render model.counter.Value (CounterMsg >> dispatch)
-        | RandomPicture ->
+        | Page.RandomPicture ->
             "Random Picture", RandomPicture.render model.randomPicture.Value (RandomPictureMsg >> dispatch)
-        | PeicResult ->
+        | Page.PeicResult ->
             "PEIC Result", PeicResult.render()
-        | Gallery ->
+        | Page.Gallery ->
             "Gallery", Gallery.render model.gallery.Value (GalleryMsg >> dispatch)
 
     let appBar =

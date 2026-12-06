@@ -16,9 +16,10 @@ type Data = {
 
 type State =
     | Loading
-    | Done of Data option
+    | Done of Result<Data,exn>
 
 type Model = {
+    url: string
     ratio: float option
     state: State
 } with
@@ -27,41 +28,41 @@ type Model = {
 
     member this.Data =
         match this.state with
-        | Done data -> data
+        | Done (Ok data) -> Some data
         | _ -> None
 
 type Msg =
     | StartLoad of url: string
-    | EndLoad of Data option
+    | EndLoad of Result<Data,exn>
 
 let private loadCmd jsRuntime httpClient imageUrl =
     Cmd.OfAsync.either
         (fun imageUrl -> async {
             let start = DateTime.Now
             use! response = Http.getStream httpClient imageUrl
-            let length = response.Stream.Length
+            let sizeInBytes = response.Stream.Length
             let! blobUrl = Js.createUrl jsRuntime response.Stream response.ContentType
             return {
                 blobUrl = blobUrl
-                sizeInBytes = length
+                sizeInBytes = sizeInBytes
                 loadingTime = DateTime.Now - start
             }
         })
         imageUrl
-        (Some >> EndLoad)
-        (fun _ -> EndLoad None)
+        (Ok >> EndLoad)
+        (Error >> EndLoad)
 
 let init jsRuntime httpClient url ratio =
-    let model = {
+    {
+        url = url
         ratio = ratio
         state = Loading
-    }
-    let cmd = loadCmd jsRuntime httpClient url
-    model, cmd
+    },
+    loadCmd jsRuntime httpClient url
 
 let private dispose = function
-    | Some data -> (data.blobUrl: IDisposable).Dispose()
-    | None -> ()
+    | Ok data -> (data.blobUrl: IDisposable).Dispose()
+    | _ -> ()
 
 let update jsRuntime httpClient msg model =
     match msg, model.state with
@@ -70,23 +71,23 @@ let update jsRuntime httpClient msg model =
 
     | StartLoad url, Done result ->
         dispose result
-        { model with state = Loading },
+        { model with url = url; state = Loading },
         loadCmd jsRuntime httpClient url
 
     | EndLoad result, Loading ->
         { model with state = Done result }, Cmd.none
 
-    | EndLoad result, _ ->
+    | EndLoad result, Done _ ->
         dispose result
         model, Cmd.none
 
 type private Component() =
     inherit ElmishComponent<Model,Msg>()
 
-    override this.ShouldRender(oldModel, newModel) =
+    override _.ShouldRender(oldModel, newModel) =
         oldModel.state <> newModel.state
 
-    override this.View model _ =
+    override _.View model _dispatch =
         let commonAttr =
             match model.ratio with
             | Some ratio ->
@@ -101,18 +102,18 @@ type private Component() =
                 commonAttr
             }
 
-        | Done (Some data) ->
+        | Done (Ok data) ->
             comp<MudImage> {
                 attr.Src data.blobUrl.Value
                 commonAttr
             }
 
-        | Done None ->
+        | Done (Error _ex) ->
             comp<MudPaper> {
                 attr.Square true
                 attr.Class "mud-error"
                 commonAttr
             }
 
-let render model =
-    ecomp<Component,_,_> model ignore { attr.empty() }
+let render model dispatch =
+    ecomp<Component, Model, Msg> model dispatch { attr.empty() }

@@ -1,4 +1,4 @@
 #!/bin/sh -x
-rm -dfr bin
-rm -dfr obj
+rm -dfr src/bin
+rm -dfr src/obj
 rm -dfr dist

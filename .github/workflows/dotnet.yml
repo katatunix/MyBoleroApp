@@ -2,7 +2,7 @@ name: build and deploy
 
 on:
   push:
-    branches: 
+    branches:
       - main
   workflow_dispatch:
 
@@ -21,15 +21,15 @@ jobs:
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v5
-      
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Install wasm-tools
         run: dotnet workload install wasm-tools
-      
+
       - name: Run dotnet publish
         run: dotnet publish -p:GHPages=true -o dist
 
@@ -37,7 +37,7 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist/wwwroot
-  
+
   deploy:
     environment:
       name: github-pages

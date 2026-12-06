@@ -47,7 +47,7 @@ let render model dispatch =
     comp<MudStack> {
         comp<MudStack> {
             attr.style "position: relative"
-            Image.render model.imageModel
+            Image.render model.imageModel (ImageMsg >> dispatch)
             match model.imageModel.Data with
             | Some data ->
                 let label (text: string) =
